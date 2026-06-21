@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vitalis — Patient Records</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet"
+href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ===== Hero ===== -->
+  <header class="hero">
+    <div class="hero__grain" aria-hidden="true"></div>
+    <div class="hero__inner">
+      <div class="hero__top">
+        <div class="brand">
+          <svg class="brand__mark" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M3 17 H10 L13 9 L18 25 L21 13 L23 17 H29" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="brand__name">Vitalis</span>
+        </div>
+        <span class="hero__tag">Patient Records &amp; Risk Screening</span>
+      </div>
+
+      <h1 class="hero__title">Every panel,<br>read in seconds.</h1>
+      <p class="hero__desc">Log a patient's blood work and Vitalis returns an AI-assisted risk remark before the ink dries — glucose, haemoglobin, and cholesterol, screened on save.</p>
+
+      <dl class="hero__stats">
+        <div class="hero__stat">
+          <dt>Records on file</dt>
+          <dd id="statTotal">0</dd>
+        </div>
+        <div class="hero__stat">
+          <dt>Flagged for review</dt>
+          <dd id="statFlagged">0</dd>
+        </div>
+        <div class="hero__stat">
+          <dt>Avg. glucose</dt>
+          <dd id="statAvgGlucose">—</dd>
+        </div>
+      </dl>
+    </div>
+  </header>
+
+  <main class="content">
+
+    <!-- ===== Page intro / actions ===== -->
+    <section class="page-head">
+      <div>
+        <h2 class="page-head__title">Patient ledger</h2>
+        <p class="page-head__desc">Search, review, and manage every record below.</p>
+      </div>
+      <div class="page-head__actions">
+        <div class="search-field">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.6"/><path d="M14 14L18 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <input type="text" id="searchInput" placeholder="Search by name or email…" autocomplete="off">
+        </div>
+        <button class="btn btn--primary" id="openAddBtn">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4V16M4 10H16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          New patient
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== Table ===== -->
+    <section class="ledger-card">
+      <div class="ledger-scroll">
+        <table class="ledger" id="ledgerTable">
+          <thead>
+            <tr>
+              <th class="col-name">Patient</th>
+              <th class="col-dob">Date of birth</th>
+              <th class="col-vitals">Vitals <span class="th-sub">Glu · Hb · Chol (mg/dL · g/dL · mg/dL)</span></th>
+              <th class="col-remarks">AI remarks</th>
+              <th class="col-actions" aria-label="Actions"></th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody">
+            <!-- rows injected by app.js -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty state -->
+      
+      <div class="empty-state">
+    <button class="btn btn--primary" id="emptyAddBtn">
+        Add a patient
+    </button>
+</div>
+
+<!-- ===== Slide-in panel: Add / Edit ===== -->
+<div class="scrim" id="scrim"></div>
+<aside class="panel" id="panel" aria-hidden="true">
+  <form class="panel__form" id="patientForm" novalidate>
+    <div class="panel__head">
+      <h2 id="panelTitle">New patient</h2>
+      <button type="button" class="icon-btn" id="closePanelBtn" aria-label="Close">
+        <svg viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <input type="hidden" id="patientId">
+
+    <div class="panel__body">
+
+      <fieldset class="form-section">
+        <legend>Identity</legend>
+
+        <div class="field">
+          <label for="fullName">Full name</label>
+          <input type="text" id="fullName" name="fullName" placeholder="e.g. Asha Rao" autocomplete="off">
+          <span class="field__error" id="err-fullName"></span>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="dob">Date of birth</label>
+            <input type="date" id="dob" name="dob">
+            <span class="field__error" id="err-dob"></span>
+          </div>
+          <div class="field">
+            <label for="email">Email address</label>
+            <input type="email" id="email" name="email" placeholder="name@example.com" autocomplete="off" required>
+            <span class="field__error" id="err-email"></span>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend>Blood panel</legend>
+        <p class="form-section__hint">Numeric values only. These feed the AI risk assessment.</p>
+
+        <div class="field-row field-row--three">
+          <div class="field">
+            <label for="glucose">Glucose <span class="unit">mg/dL</span></label>
+            <input type="number" id="glucose" name="glucose" step="0.1" min="0" placeholder="0.0" inputmode="decimal" required>
+            <span class="field__error" id="err-glucose"></span>
+          </div>
+          <div class="field">
+            <label for="haemoglobin">Haemoglobin <span class="unit">g/dL</span></label>
+            <input type="number" id="haemoglobin" name="haemoglobin" step="0.1" min="0" placeholder="0.0" inputmode="decimal" required>
+            <span class="field__error" id="err-haemoglobin"></span>
+          </div>
+          <div class="field">
+            <label for="cholesterol">Cholesterol <span class="unit">mg/dL</span></label>
+            <input type="number" id="cholesterol" name="cholesterol" step="0.1" min="0" placeholder="0.0" inputmode="decimal" required>
+            <span class="field__error" id="err-cholesterol"></span>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend>AI remarks</legend>
+        <div class="slip" id="remarksBox">
+          <div class="remarks-box__empty" id="remarksEmpty">
+            Remarks are generated automatically when you save a valid blood panel.
+          </div>
+          <div class="slip__content" id="remarksContent" hidden>
+            <div class="slip__rail" id="remarksRail" aria-hidden="true"></div>
+            <div class="slip__body">
+              <span class="slip__badge">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1L9.6 6.2L14.9 7.8L9.6 9.4L8 14.7L6.4 9.4L1.1 7.8L6.4 6.2L8 1Z" fill="currentColor"/></svg>
+                AI screening
+              </span>
+              <p id="remarksText"></p>
+            </div>
+          </div>
+          <div class="remarks-box__loading" id="remarksLoading" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            Analyzing blood panel…
+          </div>
+        </div>
+      </fieldset>
+
+    </div>
+
+    <div class="panel__foot">
+      <button type="button" class="btn btn--ghost" id="cancelBtn">Cancel</button>
+      <button type="submit" class="btn btn--primary" id="saveBtn">
+        <span class="btn__label">Save &amp; analyze</span>
+        <span class="btn__spinner" hidden><span class="spinner"></span></span>
+      </button>
+    </div>
+  </form>
+</aside>
+
+<!-- ===== Delete confirmation ===== -->
+<div class="scrim" id="deleteScrim"></div>
+<div class="confirm-dialog" id="deleteDialog" role="alertdialog" aria-hidden="true">
+  <h3>Delete this record?</h3>
+  <p id="deleteDialogText">This will permanently remove the patient's record, including their AI remarks.</p>
+  <div class="confirm-dialog__actions">
+    <button class="btn btn--ghost" id="cancelDeleteBtn">Cancel</button>
+    <button class="btn btn--danger" id="confirmDeleteBtn">Delete record</button>
+  </div>
+</div>
+
+<!-- ===== Toast ===== -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
